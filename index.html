@@ -759,7 +759,8 @@ table.list tr[data-id]{cursor:pointer}table.list tr[data-id]:hover{background:#f
   <div id="pts"></div>
 
   <h2>樹籍</h2>
-  <label><input type="checkbox" id="ltree"> <i class="dot" style="background:#2e9e3f"></i>樹籍（養工處普查，170,640 株）</label>
+  <label><input type="checkbox" id="ltree"> <i class="dot" style="background:#e3169b"></i>樹籍（養工處普查，170,640 株）</label>
+  <label style="margin-left:18px"><input type="checkbox" id="lbad"> 只看有狀況的樹</label>
   <div id="treeleg"></div>
 
   <h2>政府圖磚（僅顯示，不能計算）</h2>
@@ -1004,8 +1005,10 @@ Object.keys(PT).forEach(k => { ptEN[k] = D.pts[k].map(p => TM.fwd(p[0], p[1])); 
 
 /* ---------- 樹籍（trees.bin；第一次勾選或做環域時才載入） ---------- */
 const TREE_Z = 16, TREE_BUCKET = 250;   /* 單株顯示之起始縮放層級；空間索引格寬（公尺） */
-const TREE_G = [['未註明', '#9e9e9e'], ['良好', '#2e9e3f'], ['枯死', '#424242'], ['斷頭', '#e8590c'], ['不良', '#f5a623'], ['危木', '#d7191c']];
-const TREE_RAMP = ['#fde725', '#7ad151', '#22a884', '#2a788e', '#414487'];
+/* [名稱, 填色, 外框, 形狀]；用色避開指標著色（綠覆、地表溫度）與密度色階 */
+const TREE_G = [['未註明', '#9e9e9e', '#222222', 'circle'], ['良好', '#ffffff', '#444444', 'circle'], ['枯死', '#000000', '#ffffff', 'cross'], ['斷頭', '#00d4ff', '#111111', 'triangle'], ['不良', '#ffff00', '#111111', 'diamond'], ['危木', '#0000ff', '#ffffff', 'square']];
+const TREE_RAMP = ['#ff9ed6', '#ff5cbd', '#e3169b', '#a5006f', '#66004a'];
+const TREE_BAD_MAX = 3000;   /* 密度模式下，視野內有狀況的樹超過此數即不疊畫 */
 let TREES = null, treeJob = null;
 function parseTrees(u) {
   const buf = fflate.unzlibSync(u).slice().buffer, hlen = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hlen))), n = h.n;
@@ -1024,7 +1027,8 @@ function parseTrees(u) {
   for (let i = 0; i < n; i++) start[cell(i) + 1]++;
   for (let j = 1; j <= bw * bh; j++) start[j] += start[j - 1];
   const next = start.slice(); for (let i = 0; i < n; i++) order[next[cell(i)]++] = i;
-  return { n, species: h.species, e0: h.e0, n0: h.n0, E, N, mx, my, c, sp, dia, ht, g, bw, bh, start, order, agg: {} };
+  const bad = []; for (let i = 0; i < n; i++) if (g[i] !== 1) bad.push(i);
+  return { n, species: h.species, e0: h.e0, n0: h.n0, E, N, mx, my, c, sp, dia, ht, g, bw, bh, start, order, bad, agg: {} };
 }
 function loadTrees() {
   if (!treeJob) treeJob = (async () => {
@@ -1061,10 +1065,31 @@ function treeAgg(t, z, cs) {
   [0.4, 0.65, 0.85, 0.95].forEach(q => { const x = Math.max(v[Math.floor(q * (v.length - 1))] + 1, br.length ? br[br.length - 1] + 1 : 2); br.push(x); });
   return (t.agg[key] = { m, br });
 }
-function treeLegend(br) {
-  const el = $('#treeleg'); if (!br) { el.innerHTML = '<p class="note">' + TREE_G.slice(1).map(x => '<i class="dot" style="background:' + x[1] + '"></i>' + x[0]).join('　') + '<br>點樹可看單株資料（環域分析模式除外）。</p>'; return; }
-  const lab = TREE_RAMP.map((c, i) => { const a = i ? br[i - 1] : 1, b = i < br.length ? br[i] - 1 : null; return '<i class="dot" style="background:' + c + ';border-radius:2px"></i>' + (b === null ? a + ' 以上' : (a === b ? a : a + '–' + b)); });
-  el.innerHTML = '<p class="note">每格株數：' + lab.join('　') + '<br>放大至第 ' + TREE_Z + ' 級以上顯示單株。</p>';
+/* 單株符號；r 為半徑（像素） */
+function treeMark(ctx, g, x, y, r, shape) {
+  const [, fill, edge] = TREE_G[g];
+  ctx.beginPath();
+  if (shape === 'cross') {
+    const a = r * 0.85; ctx.moveTo(x - a, y - a); ctx.lineTo(x + a, y + a); ctx.moveTo(x + a, y - a); ctx.lineTo(x - a, y + a);
+    ctx.lineCap = 'round'; ctx.strokeStyle = edge; ctx.lineWidth = r * 0.65 + 2.5; ctx.stroke(); ctx.strokeStyle = fill; ctx.lineWidth = r * 0.65; ctx.stroke(); return;
+  }
+  if (shape === 'triangle') { ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r * 1.15, y + r * 0.8); ctx.lineTo(x - r * 1.15, y + r * 0.8); ctx.closePath(); }
+  else if (shape === 'diamond') { ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r * 1.3, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r * 1.3, y); ctx.closePath(); }
+  else if (shape === 'square') ctx.rect(x - r * 0.95, y - r * 0.95, r * 1.9, r * 1.9);
+  else ctx.arc(x, y, r, 0, 2 * Math.PI);
+  ctx.fillStyle = fill; ctx.strokeStyle = edge; ctx.lineWidth = g === 1 || r < 2.5 ? 1 : 1.25; ctx.fill(); ctx.stroke();
+}
+function treeIcon(g, shaped) {
+  const c = document.createElement('canvas'); c.width = c.height = 28; const ctx = c.getContext('2d'); ctx.scale(2, 2); treeMark(ctx, g, 7, 7, g === 1 ? 3.5 : 4.5, shaped ? TREE_G[g][3] : 'circle');
+  return '<img alt="" width="14" height="14" style="vertical-align:-3px;margin-right:2px" src="' + c.toDataURL() + '">';
+}
+/* br：密度分級（單株模式為 null）；dots：密度模式下是否疊畫有狀況的樹 */
+function treeLegend(br, onlyBad, dots) {
+  const el = $('#treeleg'), gs = onlyBad || !br ? (onlyBad ? [2, 3, 4, 5] : [1, 2, 3, 4, 5]) : [2, 3, 4, 5], shaped = !br;
+  const keys = gs.map(g => '<span style="white-space:nowrap">' + treeIcon(g, shaped) + TREE_G[g][0] + '</span>').join('　'), click = br ? '' : '<br>點樹可看單株資料（環域分析模式除外）。';
+  if (!br || onlyBad) { el.innerHTML = '<p class="note">' + keys + click + '</p>'; return; }
+  const lab = TREE_RAMP.map((c, i) => { const a = i ? br[i - 1] : 1, b = i < br.length ? br[i] - 1 : null; return '<span style="white-space:nowrap"><i class="dot" style="background:' + c + ';border-radius:2px"></i>' + (b === null ? a + ' 以上' : (a === b ? a : a + '–' + b)) + '</span>'; });
+  el.innerHTML = '<p class="note">每格株數：' + lab.join('　') + '<br>' + (dots ? '有狀況的樹：' + keys : '放大後顯示有狀況的樹') + '<br>放大至第 ' + TREE_Z + ' 級以上顯示單株。</p>';
 }
 const TreeLayer = L.Layer.extend({
   onAdd(m) { this._c = L.DomUtil.create('canvas', 'leaflet-zoom-hide'); this._c.style.pointerEvents = 'none'; m.getPane('trees').appendChild(this._c); m.on('moveend zoomend resize', this.redraw, this); this.redraw(); },
@@ -1075,22 +1100,28 @@ const TreeLayer = L.Layer.extend({
     const c = this._c; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; L.DomUtil.setPosition(c, m.containerPointToLayerPoint([ox, oy]));
     const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
     const world = 256 * Math.pow(2, z), tl0 = m.project(m.containerPointToLatLng([ox, oy]), z);   /* 畫布左上角之全球像素座標 */
+    const onlyBad = $('#lbad').checked;
     if (z < TREE_Z) {
       const cs = isMobile ? 10 : 7, a = treeAgg(t, Math.round(z), cs), x0 = Math.floor(tl0.x / cs), x1 = Math.floor((tl0.x + w) / cs), y0 = Math.floor(tl0.y / cs), y1 = Math.floor((tl0.y + h) / cs);
-      a.m.forEach((v, k) => { const cy = Math.floor(k / 16777216), cx = k - cy * 16777216; if (cx < x0 || cx > x1 || cy < y0 || cy > y1) return; let j = 0; while (j < a.br.length && v >= a.br[j]) j++; ctx.fillStyle = TREE_RAMP[j]; ctx.fillRect(cx * cs - tl0.x, cy * cs - tl0.y, cs - 0.5, cs - 0.5); });
-      treeLegend(a.br);
+      /* 每格外圈留白邊，使色塊自底圖浮出 */
+      if (!onlyBad) a.m.forEach((v, k) => { const cy = Math.floor(k / 16777216), cx = k - cy * 16777216; if (cx < x0 || cx > x1 || cy < y0 || cy > y1) return; let j = 0; while (j < a.br.length && v >= a.br[j]) j++; const x = cx * cs - tl0.x, y = cy * cs - tl0.y; ctx.fillStyle = '#fff'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = TREE_RAMP[j]; ctx.fillRect(x + 0.75, y + 0.75, cs - 1.5, cs - 1.5); });
+      const pts = []; let inView = 0;
+      for (const i of t.bad) { const x = t.mx[i] * world - tl0.x, y = t.my[i] * world - tl0.y; if (x < 0 || y < 0 || x > w || y > h) continue; pts.push(t.g[i], x, y); if (x >= -ox && y >= -oy && x <= sz.x - ox && y <= sz.y - oy) inView++; }
+      const dots = onlyBad || inView <= TREE_BAD_MAX;
+      if (dots) [0, 4, 3, 2, 5].forEach(g => { for (let k = 0; k < pts.length; k += 3) if (pts[k] === g) treeMark(ctx, g, pts[k + 1], pts[k + 2], 2.25, 'circle'); });
+      treeLegend(a.br, onlyBad, dots);
     } else {
       const ps = [[ox, oy], [ox + w, oy], [ox, oy + h], [ox + w, oy + h]].map(p => { const ll = m.containerPointToLatLng(p); return TM.fwd(ll.lng, ll.lat); }), es = ps.map(p => p[0]), ns = ps.map(p => p[1]);
-      const r = z >= 18 ? 5 : (z >= 17 ? 4 : 3), by = TREE_G.map(() => []);
-      eachTree(t, Math.min(...es), Math.min(...ns), Math.max(...es), Math.max(...ns), i => { const x = t.mx[i] * world - tl0.x, y = t.my[i] * world - tl0.y; if (x >= -r && y >= -r && x <= w + r && y <= h + r) by[t.g[i]].push(x, y); });
-      ctx.lineWidth = 1; ctx.strokeStyle = '#fff';
-      [1, 0, 4, 3, 2, 5].forEach(g => { ctx.fillStyle = TREE_G[g][1]; const p = by[g]; for (let k = 0; k < p.length; k += 2) { ctx.beginPath(); ctx.arc(p[k], p[k + 1], r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); } });
-      treeLegend(null);
+      const r = z >= 18 ? 3.5 : (z >= 17 ? 3 : 2.5), rb = r * 1.6, by = TREE_G.map(() => []);
+      eachTree(t, Math.min(...es), Math.min(...ns), Math.max(...es), Math.max(...ns), i => { const x = t.mx[i] * world - tl0.x, y = t.my[i] * world - tl0.y; if (x >= -rb && y >= -rb && x <= w + rb && y <= h + rb) by[t.g[i]].push(x, y); });
+      (onlyBad ? [0, 4, 3, 2, 5] : [1, 0, 4, 3, 2, 5]).forEach(g => { const p = by[g]; for (let k = 0; k < p.length; k += 2) treeMark(ctx, g, p[k], p[k + 1], g === 1 ? r : rb, TREE_G[g][3]); });
+      treeLegend(null, onlyBad);
     }
   }
 });
 const treeLayer = new TreeLayer();
 map.createPane('trees').style.zIndex = 415; map.getPane('trees').style.pointerEvents = 'none';
+function redrawTrees() { if (map.hasLayer(treeLayer)) treeLayer.redraw(); }
 function toggleTrees(e) {
   const box = e.target, leg = $('#treeleg');
   if (!box.checked) { map.removeLayer(treeLayer); leg.innerHTML = ''; return; }
@@ -1101,8 +1132,8 @@ function treeClick(ev) {
   const t = TREES; if (!t || S.tool === 'buffer' || !map.hasLayer(treeLayer) || map.getZoom() < TREE_Z) return;
   const z = map.getZoom(), world = 256 * Math.pow(2, z), p = map.project(ev.latlng, z), en = TM.fwd(ev.latlng.lng, ev.latlng.lat), tol = isMobile ? 14 : 8;
   const reach = tol * 2 * 156543.03392 * Math.cos(ev.latlng.lat * Math.PI / 180) / Math.pow(2, z);
-  let best = -1, bd = tol * tol;
-  eachTree(t, en[0] - reach, en[1] - reach, en[0] + reach, en[1] + reach, i => { const d = (t.mx[i] * world - p.x) ** 2 + (t.my[i] * world - p.y) ** 2; if (d <= bd) { bd = d; best = i; } });
+  let best = -1, bd = tol * tol; const onlyBad = $('#lbad').checked;
+  eachTree(t, en[0] - reach, en[1] - reach, en[0] + reach, en[1] + reach, i => { if (onlyBad && t.g[i] === 1) return; const d = (t.mx[i] * world - p.x) ** 2 + (t.my[i] * world - p.y) ** 2; if (d <= bd) { bd = d; best = i; } });
   if (best < 0) return;
   const i = best, ll = TM.inv(t.E[i], t.N[i]), esc = s => String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
   L.popup().setLatLng([ll[1], ll[0]]).setContent('<b>' + esc(t.species[t.sp[i]]) + '</b>' + rowsHtml([['胸徑', fmt(t.dia[i] / 100, 1) + ' cm'], ['樹高', fmt(t.ht[i] / 100, 1) + ' m'], ['生長狀況', TREE_G[t.g[i]][0]], ['固碳量（來源值）', fmt(t.c[i] / 10, 1)]])).openOn(map);
@@ -1241,7 +1272,7 @@ function wire() {
   $('#galpha').oninput = e => Object.values(govL).forEach(l => l.setOpacity(+e.target.value));
   const sb = $('#sens'); M.sens.forEach(s => { const lb = document.createElement('label'), [c, d] = SCOL[s.key]; lb.innerHTML = '<input type="checkbox"> <i class="sw" style="border-color:' + c + ';background:' + c + '38;' + (d ? 'border-style:dashed' : '') + '"></i>' + s.name + ' <span class="cnt">' + (s.km2 !== null ? fmt(s.km2, 2) + ' km²' : fmt(s.km, 1) + ' km') + '</span>'; sb.appendChild(lb); lb.firstChild.onchange = e => e.target.checked ? sensL[s.key].addTo(map) : map.removeLayer(sensL[s.key]); });
   const pb = $('#pts'); Object.keys(PT).forEach(k => { const lb = document.createElement('label'); lb.innerHTML = '<input type="checkbox"> <i class="dot" style="background:' + PT[k][1] + '"></i>' + PT[k][0]; pb.appendChild(lb); lb.firstChild.onchange = e => e.target.checked ? ptL[k].addTo(map) : map.removeLayer(ptL[k]); });
-  $('#ltree').onchange = toggleTrees; map.on('click', treeClick);
+  $('#ltree').onchange = toggleTrees; $('#lbad').onchange = redrawTrees; map.on('click', treeClick);
   $('#ldist').onchange = e => e.target.checked ? distLine.addTo(map) : map.removeLayer(distLine);
   $('#lvil').onchange = e => e.target.checked ? vilLine.addTo(map) : map.removeLayer(vilLine);
   $('#xunits').onclick = exportUnits; $('#xgridv').onclick = () => exportGrid('view'); $('#xgrida').onclick = () => exportGrid('all');
