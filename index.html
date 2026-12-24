@@ -825,7 +825,7 @@ const M = D.meta, X0 = M.x0, Y0 = M.y0, Q = new URLSearchParams(location.search)
 D.notes.splice(D.notes.length - 1, 0, '樹籍：桃園市政府養護工程處「桃園市樹木普查資料庫」（https://itree.oram.gov.tw），2026-12-23 擷取，共 170,640 株。僅含該資料庫列管之普查樹木，無樹籍不代表無樹；固碳量沿用來源值，單位與計算期間來源未註明；與本工具之綠覆率、樹冠覆蓋率口徑不同，不可直接比較。');
 D.notes.splice(D.notes.length - 1, 0, '校園樹木：教育部校園樹木資訊平台（https://edutreemap.moe.edu.tw/trees/），2026-12-24 取得，桃園市 273 校中 264 校有樹木點位，共 63,123 株。平台未載明授權條款，可否對外引用待向教育部確認。龍華科技大學等少數學校在平台地圖上點位不全。無樹高、胸徑資料。');
 D.notes.splice(D.notes.length - 1, 0, '受保護樹木：桃園市政府農業局「桃園市受保護樹木資料」，政府資料開放授權條款第1版，2026-12-24 取得，共 595 株。座標基準來源未註明，視為 WGS84。', '空氣品質淨化區：桃園市政府環境保護局，政府資料開放授權條款第1版，2026-12-24 取得，共 158 處。核定面積單位來源未明示，照原值顯示。');
-D.notes.splice(D.notes.length - 1, 0, '喬木觀察紀錄：交通部高速公路局「國道植物生態調查資料」（政府資料開放授權條款第1版）1,162 筆，以及 GBIF 上開放授權（CC0、CC BY 4.0）的植物出現紀錄 661 筆（主要來自 iNaturalist Research-grade Observations、外來植物樣區調查、Pl@ntNet），2026-12-24 取得。只挑出喬木，是否為喬木含人工判斷；這是觀察紀錄，不是單株普查，沒有紀錄不代表沒有樹。GBIF 上非商用授權（CC BY-NC）的紀錄未納入。', 'GBIF 資料集「iNaturalist Research-grade Observations」：https://www.gbif.org/dataset/50c9509d-22c7-4a22-a47d-8c48425ef4a7', 'GBIF 資料集「Alien plant presence dataset from the point-radius plot surveys in 2010-2015 in Taiwan」：https://www.gbif.org/dataset/e1f3be55-9f45-474c-8374-502b236e0ad0', 'GBIF 資料集「Pl@ntNet automatically identified occurrences」：https://www.gbif.org/dataset/14d5676a-2c54-4f94-9023-1e8dcd822aa0', 'GBIF 資料集「Pl@ntNet observations」：https://www.gbif.org/dataset/7a3679ef-5582-4aaa-81f0-8c2545cafc81', 'GBIF 資料集「A global database for the distributions of crop wild relatives」：https://www.gbif.org/dataset/07044577-bd82-4089-9f3a-f4a9d2170b2e');
+D.notes.splice(D.notes.length - 1, 0, '喬木觀察紀錄：交通部高速公路局「國道植物生態調查資料」（政府資料開放授權條款第1版）1,162 筆，以及 GBIF 植物出現紀錄 6,714 筆（CC BY-NC 4.0 6,053 筆、CC0 340 筆、CC BY 4.0 321 筆；主要來自 iNaturalist Research-grade Observations），2026-12-24 取得。只挑出喬木，是否為喬木含人工判斷；這是觀察紀錄，不是單株普查，沒有紀錄不代表沒有樹。標示 CC BY-NC 的紀錄不得作商業使用；每筆 GBIF 紀錄附原始連結。', 'GBIF 資料集「iNaturalist Research-grade Observations」：https://www.gbif.org/dataset/50c9509d-22c7-4a22-a47d-8c48425ef4a7', 'GBIF 資料集「Alien plant presence dataset from the point-radius plot surveys in 2010-2015 in Taiwan」：https://www.gbif.org/dataset/e1f3be55-9f45-474c-8374-502b236e0ad0', 'GBIF 資料集「台灣中油_生態地圖APP成果 The result of the ecological map APP from CPC Corporation Taiwan」：https://www.gbif.org/dataset/c507b38c-4650-4db0-931d-43363f273578', 'GBIF 資料集「Pl@ntNet automatically identified occurrences」：https://www.gbif.org/dataset/14d5676a-2c54-4f94-9023-1e8dcd822aa0', 'GBIF 資料集「Pl@ntNet observations」：https://www.gbif.org/dataset/7a3679ef-5582-4aaa-81f0-8c2545cafc81', 'GBIF 資料集「A global database for the distributions of crop wild relatives」：https://www.gbif.org/dataset/07044577-bd82-4089-9f3a-f4a9d2170b2e');
 const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
 const inlineEl = document.getElementById('G'), hasInline = inlineEl && inlineEl.textContent.trim().length > 100;
 const LITE = !hasInline && M.grids['20'] && (Q.has('lite') || (isMobile && !Q.has('full')));
@@ -1280,8 +1280,9 @@ const PL = [
     popup: d => '<b>' + escH(d.name) + '</b>（空氣品質淨化區）<br>類型：' + orDash(d.type) + '<br>維護管理單位：' + orDash(d.unit) + '<br>地址：' + orDash(d.address) + '<br>核定面積（原始值，單位來源未明示）：' + orDash(d.area),
     name: d => escH(d.name),
     sheet: [['名稱', d => d.name], ['類型', d => d.type], ['維護管理單位', d => d.unit], ['地址', d => d.address], ['核定面積（原始值，單位來源未明示）', d => d.area]] },
-  { key: 'obs', file: 'tree_observations.json', label: '喬木觀察紀錄（高公局、GBIF，1,823 筆）', title: '喬木觀察紀錄', unit: '處', color: '#8e3fd1', shape: 'triangle', z: 416, thin: true, noList: true,
-    radius: z => z >= 16 ? 7 : (z >= 13 ? 5.5 : 3.5),
+  { key: 'obs', file: 'tree_observations.json', label: '喬木觀察紀錄（高公局、GBIF，7,876 筆）', title: '喬木觀察紀錄', unit: '處', color: '#8e3fd1', shape: 'triangle', z: 416, thin: true, noList: true,
+    aggBelow: 15,   /* 第 15 級以下併成方格，每格一個符號 */
+    radius: z => z >= 16 ? 7 : 5,
     /* 將檔內的索引展開為樹種名稱、授權、來源 */
     prepare: (d, j) => { d.records = d.records.map(([sp, date, lic, gbif]) => ({ zh: j.species[sp][0], sci: j.species[sp][1], date, license: j.licenses[lic], gbif, source: gbif ? 'GBIF' : '高公局' })); },
     popup: d => '<b>喬木觀察紀錄（非單株普查）</b><br>此位置 ' + d.records.length + ' 筆<div style="max-height:220px;overflow-y:auto">' + d.records.map(r => '<p style="margin:6px 0">' + obsName(r) + '<br>' + r.source + '｜' + (r.date ? escH(r.date) : '日期未註明') + '<br>' + escH(r.license) + (r.gbif ? '<br><a href="' + gbifUrl(r.gbif) + '" target="_blank" rel="noopener">GBIF 紀錄 ' + r.gbif + '</a>' : '') + '</p>').join('') + '</div>',
@@ -1306,6 +1307,29 @@ function loadPoints(o) {
   })().catch(e => { o.job = null; throw e; });
   return o.job;
 }
+/* 聚合：依方格（全球像素座標）併點，符號畫在格內各點的平均位置；大小分三級表示筆數 */
+const AGG_R = [2.8, 3.8, 4.8];
+function pointAgg(o, z) {
+  const cs = isMobile ? 26 : 22, key = z + '/' + cs; o.aggCache = o.aggCache || {};
+  if (o.aggCache[key]) return o.aggCache[key];
+  const s = 256 * Math.pow(2, z) / cs, m = new Map();
+  for (const d of o.data) {
+    const k = Math.floor(d.my * s) * 16777216 + Math.floor(d.mx * s);
+    let c = m.get(k); if (!c) m.set(k, c = { mx: 0, my: 0, k: 0, n: 0, sp: new Set() });
+    c.mx += d.mx; c.my += d.my; c.k++; c.n += d.records.length; d.records.forEach(r => c.sp.add(r.sci));
+  }
+  const cells = [...m.values()]; cells.forEach(c => { c.mx /= c.k; c.my /= c.k; });
+  const v = cells.map(c => c.n).sort((a, b) => a - b), lo = Math.max(2, v[Math.floor(0.6 * (v.length - 1))] + 1), hi = Math.max(lo + 1, v[Math.floor(0.9 * (v.length - 1))] + 1);
+  cells.forEach(c => { c.r = AGG_R[c.n >= hi ? 2 : (c.n >= lo ? 1 : 0)]; });
+  return (o.aggCache[key] = { cells, lo, hi });
+}
+function pointLegend(o) {
+  if (!o.leg || !o.data) return;
+  if (!o.aggBelow || map.getZoom() >= o.aggBelow) { o.leg.innerHTML = '<p class="note">點符號可看資料（環域分析模式除外）。</p>'; return; }
+  const a = pointAgg(o, Math.round(map.getZoom())), rng = (x, y) => x >= y ? String(x) : x + '–' + y;
+  const lab = [rng(1, a.lo - 1), rng(a.lo, a.hi - 1), a.hi + ' 以上'].map((t, i) => '<span style="white-space:nowrap">' + pointIcon(o, AGG_R[i]) + t + '</span>');
+  o.leg.innerHTML = '<p class="note">每格筆數：' + lab.join('　') + '<br>放大至第 ' + o.aggBelow + ' 級以上顯示各記錄點與逐筆資料。</p>';
+}
 /* 符號：黑色外襯、白色內襯、彩色填滿；r 為外接圓半徑（像素） */
 function pointPath(ctx, shape, x, y, r) {
   if (shape === 'triangle') { ctx.moveTo(x - r * 1.1, y - r * 0.7); ctx.lineTo(x + r * 1.1, y - r * 0.7); ctx.lineTo(x, y + r * 1.2); ctx.closePath(); return; }   /* 倒三角 */
@@ -1321,8 +1345,8 @@ function pointMark(ctx, o, x, y, r) {
   ctx.strokeStyle = '#111'; ctx.lineWidth = o.thin ? 3.2 : 4.6; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = o.thin ? 1.6 : 2.4; ctx.stroke(); ctx.fillStyle = o.color; ctx.fill();
   if (o.shape === 'hexagon') { ctx.beginPath(); ctx.arc(x, y, r * 0.28, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); }
 }
-function pointIcon(o) {
-  const c = document.createElement('canvas'); c.width = c.height = 36; const ctx = c.getContext('2d'); ctx.scale(2, 2); pointMark(ctx, o, 9, 9, o.shape === 'star' ? 5.5 : 6);
+function pointIcon(o, r) {
+  const c = document.createElement('canvas'); c.width = c.height = 36; const ctx = c.getContext('2d'); ctx.scale(2, 2); pointMark(ctx, o, 9, 9, r || (o.shape === 'star' ? 5.5 : 6));
   return '<img alt="" width="18" height="18" style="vertical-align:-4px;margin-right:2px" src="' + c.toDataURL() + '">';
 }
 const PointLayer = L.Layer.extend({
@@ -1335,7 +1359,8 @@ const PointLayer = L.Layer.extend({
     const c = this._c; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; L.DomUtil.setPosition(c, m.containerPointToLayerPoint([ox, oy]));
     const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
     const world = 256 * Math.pow(2, z), tl0 = m.project(m.containerPointToLatLng([ox, oy]), z), r = o.radius(z);
-    for (const d of o.data) { const x = d.mx * world - tl0.x, y = d.my * world - tl0.y; if (x >= -2 * r && y >= -2 * r && x <= w + 2 * r && y <= h + 2 * r) pointMark(ctx, o, x, y, r); }
+    for (const d of (o.aggBelow && z < o.aggBelow ? pointAgg(o, Math.round(z)).cells : o.data)) { const x = d.mx * world - tl0.x, y = d.my * world - tl0.y; if (x >= -2 * r && y >= -2 * r && x <= w + 2 * r && y <= h + 2 * r) pointMark(ctx, o, x, y, d.r || r); }
+    pointLegend(o);
   }
 });
 PL.forEach(o => { map.createPane(o.key).style.zIndex = o.z; map.getPane(o.key).style.pointerEvents = 'none'; o.layer = new PointLayer(o); });
@@ -1345,10 +1370,11 @@ function wirePoints() {
     const lb = document.createElement('label'), leg = document.createElement('div');
     lb.innerHTML = '<input type="checkbox" id="l-' + o.key + '"> ' + pointIcon(o) + o.label; box.appendChild(lb); box.appendChild(leg);
     const cb = lb.firstChild;
+    o.leg = leg;
     cb.onchange = () => {
       if (!cb.checked) { map.removeLayer(o.layer); leg.innerHTML = ''; return; }
       leg.innerHTML = '<p class="note">' + (o.data ? '點符號可看資料（環域分析模式除外）。' : o.title + '資料載入中…') + '</p>';
-      loadPoints(o).then(() => { if (!cb.checked) return; leg.innerHTML = '<p class="note">點符號可看資料（環域分析模式除外）。</p>'; if (!map.hasLayer(o.layer)) o.layer.addTo(map); },
+      loadPoints(o).then(() => { if (!cb.checked) return; if (!map.hasLayer(o.layer)) o.layer.addTo(map); pointLegend(o); },
         err => { console.warn(err); cb.checked = false; leg.innerHTML = '<p class="note">' + o.title + '資料載入失敗，其他功能不受影響；可再勾選一次重試。</p>'; alertMsg(o.title + '資料載入失敗：' + (err && err.message ? err.message : err)); });
     };
   });
@@ -1359,6 +1385,15 @@ function pointClick(ev) {
   const z = map.getZoom(), world = 256 * Math.pow(2, z), p = map.project(ev.latlng, z);
   PL.forEach(o => {
     if (!o.data || !map.hasLayer(o.layer)) return;
+    if (o.aggBelow && z < o.aggBelow) {
+      let best = null, bd = (isMobile ? 14 : 8) ** 2;
+      for (const c of pointAgg(o, Math.round(z)).cells) { const q = (c.mx * world - p.x) ** 2 + (c.my * world - p.y) ** 2; if (q <= bd) { bd = q; best = c; } }
+      if (!best) return;
+      const sum = '<b>喬木觀察紀錄（非單株普查）</b><br>此格 ' + best.n.toLocaleString() + ' 筆、' + best.sp.size + ' 種<br>放大至第 ' + o.aggBelow + ' 級以上可看逐筆資料。';
+      ev.treeHtml = ev.treeHtml ? ev.treeHtml + '<hr>' + sum : sum;
+      L.popup({ maxHeight: 320 }).setLatLng(map.unproject([best.mx * world, best.my * world], z)).setContent(ev.treeHtml).openOn(map);
+      return;
+    }
     const tol = Math.max(isMobile ? 14 : 8, o.radius(z) + 2), hit = [];
     for (const d of o.data) { const q = (d.mx * world - p.x) ** 2 + (d.my * world - p.y) ** 2; if (q <= tol * tol) hit.push([q, d]); }
     if (!hit.length) return;
