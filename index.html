@@ -763,6 +763,13 @@ table.list tr[data-id]{cursor:pointer}table.list tr[data-id]:hover{background:#f
   <label style="margin-left:18px"><input type="checkbox" id="lbad"> 只看有狀況的樹</label>
   <div id="treeleg"></div>
 
+  <h2>校園樹木</h2>
+  <label><input type="checkbox" id="lsch"> <i class="sw" style="box-sizing:border-box;width:11px;height:11px;border:2px solid #7cfc00;background:none;border-radius:0;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111"></i> 校園樹木（教育部平台，63,123 株）</label>
+  <div id="schleg"></div>
+
+  <h2>受保護樹木、淨化區與觀察紀錄</h2>
+  <div id="plbox"></div>
+
   <h2>政府圖磚（僅顯示，不能計算）</h2>
   <div id="gov"></div>
   <label>圖磚透明度<input type="range" id="galpha" min="0.2" max="1" step="0.05" value="0.6"></label>
@@ -816,6 +823,9 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const D = JSON.parse(document.getElementById('D').textContent);
 const M = D.meta, X0 = M.x0, Y0 = M.y0, Q = new URLSearchParams(location.search);
 D.notes.splice(D.notes.length - 1, 0, '樹籍：桃園市政府養護工程處「桃園市樹木普查資料庫」（https://itree.oram.gov.tw），2026-12-23 擷取，共 170,640 株。僅含該資料庫列管之普查樹木，無樹籍不代表無樹；固碳量沿用來源值，單位與計算期間來源未註明；與本工具之綠覆率、樹冠覆蓋率口徑不同，不可直接比較。');
+D.notes.splice(D.notes.length - 1, 0, '校園樹木：教育部校園樹木資訊平台（https://edutreemap.moe.edu.tw/trees/），2026-12-24 取得，桃園市 273 校中 264 校有樹木點位，共 63,123 株。平台未載明授權條款，可否對外引用待向教育部確認。龍華科技大學等少數學校在平台地圖上點位不全。無樹高、胸徑資料。');
+D.notes.splice(D.notes.length - 1, 0, '受保護樹木：桃園市政府農業局「桃園市受保護樹木資料」，政府資料開放授權條款第1版，2026-12-24 取得，共 595 株。座標基準來源未註明，視為 WGS84。', '空氣品質淨化區：桃園市政府環境保護局，政府資料開放授權條款第1版，2026-12-24 取得，共 158 處。核定面積單位來源未明示，照原值顯示。');
+D.notes.splice(D.notes.length - 1, 0, '喬木觀察紀錄：交通部高速公路局「國道植物生態調查資料」（政府資料開放授權條款第1版）1,162 筆，以及 GBIF 上開放授權（CC0、CC BY 4.0）的植物出現紀錄 661 筆（主要來自 iNaturalist Research-grade Observations、外來植物樣區調查、Pl@ntNet），2026-12-24 取得。只挑出喬木，是否為喬木含人工判斷；這是觀察紀錄，不是單株普查，沒有紀錄不代表沒有樹。GBIF 上非商用授權（CC BY-NC）的紀錄未納入。', 'GBIF 資料集「iNaturalist Research-grade Observations」：https://www.gbif.org/dataset/50c9509d-22c7-4a22-a47d-8c48425ef4a7', 'GBIF 資料集「Alien plant presence dataset from the point-radius plot surveys in 2010-2015 in Taiwan」：https://www.gbif.org/dataset/e1f3be55-9f45-474c-8374-502b236e0ad0', 'GBIF 資料集「Pl@ntNet automatically identified occurrences」：https://www.gbif.org/dataset/14d5676a-2c54-4f94-9023-1e8dcd822aa0', 'GBIF 資料集「Pl@ntNet observations」：https://www.gbif.org/dataset/7a3679ef-5582-4aaa-81f0-8c2545cafc81', 'GBIF 資料集「A global database for the distributions of crop wild relatives」：https://www.gbif.org/dataset/07044577-bd82-4089-9f3a-f4a9d2170b2e');
 const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || (navigator.deviceMemory && navigator.deviceMemory <= 4);
 const inlineEl = document.getElementById('G'), hasInline = inlineEl && inlineEl.textContent.trim().length > 100;
 const LITE = !hasInline && M.grids['20'] && (Q.has('lite') || (isMobile && !Q.has('full')));
@@ -1136,7 +1146,261 @@ function treeClick(ev) {
   eachTree(t, en[0] - reach, en[1] - reach, en[0] + reach, en[1] + reach, i => { if (onlyBad && t.g[i] === 1) return; const d = (t.mx[i] * world - p.x) ** 2 + (t.my[i] * world - p.y) ** 2; if (d <= bd) { bd = d; best = i; } });
   if (best < 0) return;
   const i = best, ll = TM.inv(t.E[i], t.N[i]), esc = s => String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
-  L.popup().setLatLng([ll[1], ll[0]]).setContent('<b>' + esc(t.species[t.sp[i]]) + '</b>' + rowsHtml([['胸徑', fmt(t.dia[i] / 100, 1) + ' cm'], ['樹高', fmt(t.ht[i] / 100, 1) + ' m'], ['生長狀況', TREE_G[t.g[i]][0]], ['固碳量（來源值）', fmt(t.c[i] / 10, 1)]])).openOn(map);
+  ev.treeHtml = '<b>' + esc(t.species[t.sp[i]]) + '</b>' + rowsHtml([['胸徑', fmt(t.dia[i] / 100, 1) + ' cm'], ['樹高', fmt(t.ht[i] / 100, 1) + ' m'], ['生長狀況', TREE_G[t.g[i]][0]], ['固碳量（來源值）', fmt(t.c[i] / 10, 1)]]);
+  L.popup().setLatLng([ll[1], ll[0]]).setContent(ev.treeHtml).openOn(map);
+}
+
+/* ---------- 校園樹木（school_trees.bin；第一次勾選或做環域時才載入） ---------- */
+/* 空心方框（萊姆綠、黑色襯邊），與普查樹木的色塊、實心符號區分 */
+const SCH_COLOR = '#7cfc00', SCH_EDGE = '#111111', SCH_SIDE = [6, 9, 12];   /* 密度模式三級方框邊長（像素） */
+let SCH = null, schJob = null;
+function parseSchools(u) {
+  const buf = fflate.unzlibSync(u).slice().buffer, hlen = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hlen))), n = h.n;
+  let off = 4 + hlen; const take = T => { const a = new T(buf, off, n); off += n * T.BYTES_PER_ELEMENT; return a; };
+  const eu = take(Uint32Array), nu = take(Uint32Array), sc = take(Uint16Array), sp = take(Uint16Array), nt = take(Uint16Array);
+  const E = new Float64Array(n), N = new Float64Array(n), mx = new Float64Array(n), my = new Float64Array(n);
+  let e1 = -Infinity, n1 = -Infinity;
+  for (let i = 0; i < n; i++) {
+    E[i] = h.e0 + eu[i] / 10; N[i] = h.n0 + nu[i] / 10; if (E[i] > e1) e1 = E[i]; if (N[i] > n1) n1 = N[i];
+    const ll = TM.inv(E[i], N[i]), s = Math.sin(ll[1] * Math.PI / 180);
+    mx[i] = (ll[0] + 180) / 360; my[i] = 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI);
+  }
+  const bw = Math.floor((e1 - h.e0) / TREE_BUCKET) + 1, bh = Math.floor((n1 - h.n0) / TREE_BUCKET) + 1, start = new Uint32Array(bw * bh + 1), order = new Uint32Array(n);
+  const cell = i => Math.floor((N[i] - h.n0) / TREE_BUCKET) * bw + Math.floor((E[i] - h.e0) / TREE_BUCKET);
+  for (let i = 0; i < n; i++) start[cell(i) + 1]++;
+  for (let j = 1; j <= bw * bh; j++) start[j] += start[j - 1];
+  const next = start.slice(); for (let i = 0; i < n; i++) order[next[cell(i)]++] = i;
+  return { n, species: h.species, schools: h.schools, notes: h.notes, e0: h.e0, n0: h.n0, E, N, mx, my, sc, sp, nt, bw, bh, start, order, agg: {} };
+}
+function loadSchools() {
+  if (!schJob) schJob = (async () => {
+    const rs = await fetch('school_trees.bin'); if (!rs.ok) throw new Error('school_trees.bin 讀取失敗（' + rs.status + '）');
+    SCH = parseSchools(new Uint8Array(await rs.arrayBuffer())); return SCH;
+  })().catch(e => { schJob = null; throw e; });
+  return schJob;
+}
+function schoolStats(t, en, R) {
+  const R2 = R * R, sp = new Set(); let n = 0;
+  eachTree(t, en[0] - R, en[1] - R, en[0] + R, en[1] + R, i => { if ((t.E[i] - en[0]) ** 2 + (t.N[i] - en[1]) ** 2 > R2) return; n++; sp.add(t.sp[i]); });
+  return { n, sp: sp.size };
+}
+const SCH_ROWS = [['校園樹木株數', 'n'], ['校園樹木樹種數', 'sp']];
+/* d.sch：undefined＝載入中，null＝載入失敗 */
+function schoolRowsHtml(res) { return SCH_ROWS.map(([t, k]) => '<tr><td>' + t + '</td>' + res.map(d => '<td class="num">' + (d.sch ? fmt(d.sch[k], 0) : (d.sch === null ? '—' : '載入中…')) + '</td>').join('') + '</tr>').join(''); }
+function fillBufferSchools(b) {
+  const set = t => { b.res.forEach(d => { d.sch = t ? schoolStats(t, [b.e, b.n], d.R) : null; }); };
+  if (SCH) { set(SCH); return; }
+  b.schJob = loadSchools().then(set, e => { console.warn(e); set(null); }).then(() => { b.schJob = null; const el = $('#bufsch'); if (el && lastBuf === b) el.innerHTML = schoolRowsHtml(b.res); });
+}
+/* 將多個方框併成一條路徑，先畫襯邊再畫顏色 */
+/* 單株方框邊長（像素），依縮放層級：約當地面 2 公尺，並設下限 3、上限 8 */
+const schSide = z => z >= 19 ? 8 : (z >= 18 ? 6 : (z >= 17 ? 4 : 3));
+/* fine：單株用的細線；否則為密度模式的粗線 */
+function schoolStroke(ctx, xy, side, fine) {
+  if (!xy.length) return;
+  ctx.beginPath(); for (let k = 0; k < xy.length; k += 2) ctx.rect(xy[k] - side / 2, xy[k + 1] - side / 2, side, side);
+  ctx.lineJoin = 'miter'; ctx.strokeStyle = SCH_EDGE; ctx.lineWidth = fine ? (side < 6 ? 1.8 : 2.2) : 3.6; ctx.stroke(); ctx.strokeStyle = SCH_COLOR; ctx.lineWidth = fine ? 1 : 1.8; ctx.stroke();
+}
+function schoolIcon(side, fine) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const ctx = c.getContext('2d'); ctx.scale(2, 2); schoolStroke(ctx, [8, 8], side, fine);
+  return '<img alt="" width="16" height="16" style="vertical-align:-3px;margin-right:2px" src="' + c.toDataURL() + '">';
+}
+/* br：密度分級（單株模式為 null） */
+function schoolLegend(br) {
+  const el = $('#schleg');
+  if (!br) { el.innerHTML = '<p class="note">' + schoolIcon(8, true) + '一株校園樹木<br>點樹可看校名與樹種（環域分析模式除外）。</p>'; return; }
+  const lo = br[1], hi = br[3], rng = (a, b) => a >= b ? String(a) : a + '–' + b;
+  const lab = [rng(1, lo - 1), rng(lo, hi - 1), hi + ' 以上'].map((t, i) => '<span style="white-space:nowrap">' + schoolIcon(SCH_SIDE[i]) + t + '</span>');
+  el.innerHTML = '<p class="note">每格株數：' + lab.join('　') + '<br>放大至第 ' + TREE_Z + ' 級以上顯示單株。</p>';
+}
+const SchoolLayer = L.Layer.extend({
+  onAdd(m) { this._c = L.DomUtil.create('canvas', 'leaflet-zoom-hide'); this._c.style.pointerEvents = 'none'; m.getPane('schools').appendChild(this._c); m.on('moveend zoomend resize', this.redraw, this); this.redraw(); },
+  onRemove(m) { this._c.remove(); m.off('moveend zoomend resize', this.redraw, this); },
+  redraw() {
+    const m = this._map, t = SCH; if (!m || !t) return;
+    const sz = m.getSize(), pad = 0.2, ox = Math.round(-sz.x * pad), oy = Math.round(-sz.y * pad), w = Math.round(sz.x * (1 + 2 * pad)), h = Math.round(sz.y * (1 + 2 * pad)), z = m.getZoom(), dpr = window.devicePixelRatio || 1;
+    const c = this._c; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; L.DomUtil.setPosition(c, m.containerPointToLayerPoint([ox, oy]));
+    const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    const world = 256 * Math.pow(2, z), tl0 = m.project(m.containerPointToLatLng([ox, oy]), z);
+    if (z < TREE_Z) {
+      const cs = isMobile ? 18 : 14, a = treeAgg(t, Math.round(z), cs), x0 = Math.floor(tl0.x / cs), x1 = Math.floor((tl0.x + w) / cs), y0 = Math.floor(tl0.y / cs), y1 = Math.floor((tl0.y + h) / cs), by = [[], [], []];
+      a.m.forEach((v, k) => { const cy = Math.floor(k / 16777216), cx = k - cy * 16777216; if (cx < x0 || cx > x1 || cy < y0 || cy > y1) return; by[v >= a.br[3] ? 2 : (v >= a.br[1] ? 1 : 0)].push((cx + 0.5) * cs - tl0.x, (cy + 0.5) * cs - tl0.y); });
+      by.forEach((xy, i) => schoolStroke(ctx, xy, SCH_SIDE[i]));
+      schoolLegend(a.br);
+    } else {
+      const ps = [[ox, oy], [ox + w, oy], [ox, oy + h], [ox + w, oy + h]].map(p => { const ll = m.containerPointToLatLng(p); return TM.fwd(ll.lng, ll.lat); }), es = ps.map(p => p[0]), ns = ps.map(p => p[1]);
+      const side = schSide(z), xy = [];
+      eachTree(t, Math.min(...es), Math.min(...ns), Math.max(...es), Math.max(...ns), i => { const x = t.mx[i] * world - tl0.x, y = t.my[i] * world - tl0.y; if (x >= -side && y >= -side && x <= w + side && y <= h + side) xy.push(x, y); });
+      schoolStroke(ctx, xy, side, true);
+      schoolLegend(null);
+    }
+  }
+});
+const schoolLayer = new SchoolLayer();
+map.createPane('schools').style.zIndex = 416; map.getPane('schools').style.pointerEvents = 'none';
+function toggleSchools(e) {
+  const box = e.target, leg = $('#schleg');
+  if (!box.checked) { map.removeLayer(schoolLayer); leg.innerHTML = ''; return; }
+  if (!SCH) leg.innerHTML = '<p class="note">校園樹木資料載入中…</p>';
+  loadSchools().then(() => { if (box.checked && !map.hasLayer(schoolLayer)) schoolLayer.addTo(map); }, err => { console.warn(err); box.checked = false; leg.innerHTML = '<p class="note">校園樹木資料載入失敗，其他功能不受影響；可再勾選一次重試。</p>'; alertMsg('校園樹木資料載入失敗：' + (err && err.message ? err.message : err)); });
+}
+/* 須在 treeClick 之後註冊：同一點也點到普查樹木時，兩筆併在同一視窗 */
+function schoolClick(ev) {
+  const t = SCH; if (!t || S.tool === 'buffer' || !map.hasLayer(schoolLayer) || map.getZoom() < TREE_Z) return;
+  const z = map.getZoom(), world = 256 * Math.pow(2, z), p = map.project(ev.latlng, z), en = TM.fwd(ev.latlng.lng, ev.latlng.lat), tol = Math.max(isMobile ? 14 : 6, schSide(z) / 2 + 3);
+  const reach = tol * 2 * 156543.03392 * Math.cos(ev.latlng.lat * Math.PI / 180) / Math.pow(2, z);
+  let best = -1, bd = tol * tol;
+  eachTree(t, en[0] - reach, en[1] - reach, en[0] + reach, en[1] + reach, i => { const d = (t.mx[i] * world - p.x) ** 2 + (t.my[i] * world - p.y) ** 2; if (d <= bd) { bd = d; best = i; } });
+  if (best < 0) return;
+  const i = best, ll = TM.inv(t.E[i], t.N[i]), esc = s => String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]), note = t.notes[t.nt[i]];
+  const html = '<b>' + esc(t.species[t.sp[i]]) + '</b>（校園樹木）<br>' + esc(t.schools[t.sc[i]][0]) + (note ? '<br>備註：' + esc(note) : '');
+  ev.treeHtml = ev.treeHtml ? ev.treeHtml + '<hr>' + html : html;
+  L.popup().setLatLng([ll[1], ll[0]]).setContent(ev.treeHtml).openOn(map);
+}
+
+/* ---------- 點位圖層（筆數少，各縮放層級皆逐點繪製；第一次勾選或做環域時才載入） ----------
+   新增圖層時，在 PL 加一筆設定即可：
+   key、file、label、title、unit（量詞）、color、shape、radius(z)、z（疊放順序）、
+   popup(d)、name(d)（清單上的一行）、sheet（匯出清單欄位 [欄名, 取值]） */
+const escH = s => String(s).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
+const orDash = (v, unit) => v === '' ? '—' : escH(v) + (unit || '');
+const numOr = v => v === '' || isNaN(+v) ? v : +v;   /* 匯出時數值欄以數字寫入 */
+/* 喬木觀察紀錄：一個座標一個標記，records 為該座標的各筆紀錄 */
+const gbifUrl = id => 'https://www.gbif.org/occurrence/' + id;
+const obsName = r => r.zh ? escH(r.zh) + '　<i>' + escH(r.sci) + '</i>' : '<i>' + escH(r.sci) + '</i>';
+const obsCount = list => list.reduce((n, d) => n + d.records.length, 0);
+const PL = [
+  { key: 'prot', file: 'protected_trees.json', label: '受保護樹木（農業局，595 株）', title: '受保護樹木', unit: '株', color: '#ff7a00', shape: 'star', z: 418,
+    radius: z => z >= 16 ? 9 : (z >= 13 ? 7 : 5),
+    popup: d => '<b>' + escH(d.species) + '</b>（受保護樹木）' + rowsHtml([['編號', orDash(d.id)], ['行政區', orDash(d.district)], ['樹高', orDash(d.height, ' m')], ['胸高直徑', orDash(d.dbh, ' m')], ['胸高樹圍', orDash(d.girth, ' m')]]),
+    name: d => escH(d.id) + '　' + escH(d.species) + '（樹高 ' + orDash(d.height, ' m') + '，胸徑 ' + orDash(d.dbh, ' m') + '）',
+    sheet: [['編號', d => d.id], ['樹種', d => d.species], ['行政區', d => d.district], ['樹高(m)', d => numOr(d.height)], ['胸高直徑(m)', d => numOr(d.dbh)], ['胸高樹圍(m)', d => numOr(d.girth)]] },
+  { key: 'air', file: 'air_zones.json', label: '空氣品質淨化區（環保局，158 處）', title: '空氣品質淨化區', unit: '處', color: '#0a84ff', shape: 'hexagon', z: 417,
+    radius: z => z >= 16 ? 12 : (z >= 13 ? 9 : 6.5),
+    popup: d => '<b>' + escH(d.name) + '</b>（空氣品質淨化區）<br>類型：' + orDash(d.type) + '<br>維護管理單位：' + orDash(d.unit) + '<br>地址：' + orDash(d.address) + '<br>核定面積（原始值，單位來源未明示）：' + orDash(d.area),
+    name: d => escH(d.name),
+    sheet: [['名稱', d => d.name], ['類型', d => d.type], ['維護管理單位', d => d.unit], ['地址', d => d.address], ['核定面積（原始值，單位來源未明示）', d => d.area]] },
+  { key: 'obs', file: 'tree_observations.json', label: '喬木觀察紀錄（高公局、GBIF，1,823 筆）', title: '喬木觀察紀錄', unit: '處', color: '#8e3fd1', shape: 'triangle', z: 416, thin: true, noList: true,
+    radius: z => z >= 16 ? 7 : (z >= 13 ? 5.5 : 3.5),
+    /* 將檔內的索引展開為樹種名稱、授權、來源 */
+    prepare: (d, j) => { d.records = d.records.map(([sp, date, lic, gbif]) => ({ zh: j.species[sp][0], sci: j.species[sp][1], date, license: j.licenses[lic], gbif, source: gbif ? 'GBIF' : '高公局' })); },
+    popup: d => '<b>喬木觀察紀錄（非單株普查）</b><br>此位置 ' + d.records.length + ' 筆<div style="max-height:220px;overflow-y:auto">' + d.records.map(r => '<p style="margin:6px 0">' + obsName(r) + '<br>' + r.source + '｜' + (r.date ? escH(r.date) : '日期未註明') + '<br>' + escH(r.license) + (r.gbif ? '<br><a href="' + gbifUrl(r.gbif) + '" target="_blank" rel="noopener">GBIF 紀錄 ' + r.gbif + '</a>' : '') + '</p>').join('') + '</div>',
+    rows: [['喬木觀察紀錄（筆）', obsCount], ['喬木觀察樹種數', list => new Set(list.flatMap(d => d.records.map(r => r.sci))).size]],
+    items: list => list.flatMap(d => d.records.map(r => Object.assign({ e: d.e, n: d.n }, r))),
+    sheet: [['樹種', r => r.zh], ['學名', r => r.sci], ['來源', r => r.source], ['日期', r => r.date], ['授權', r => r.license], ['GBIF 連結', r => r.gbif ? gbifUrl(r.gbif) : '']] }
+];
+/* 環域統計列：[列名, 由範圍內點位計算]；未另行指定者為點位數 */
+const pointRows = o => o.rows || [[o.title + '（' + o.unit + '）', list => list.length]];
+function loadPoints(o) {
+  if (!o.job) o.job = (async () => {
+    const rs = await fetch(o.file); if (!rs.ok) throw new Error(o.file + ' 讀取失敗（' + rs.status + '）');
+    const j = await rs.json();
+    o.data = j.points.map(row => {
+      const d = {}; j.fields.forEach((f, i) => { d[f] = row[i]; });
+      const en = TM.fwd(d.lon, d.lat), sn = Math.sin(d.lat * Math.PI / 180);
+      if (o.prepare) o.prepare(d, j);
+      d.e = en[0]; d.n = en[1]; d.mx = (d.lon + 180) / 360; d.my = 0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI);
+      return d;
+    });
+    return o.data;
+  })().catch(e => { o.job = null; throw e; });
+  return o.job;
+}
+/* 符號：黑色外襯、白色內襯、彩色填滿；r 為外接圓半徑（像素） */
+function pointPath(ctx, shape, x, y, r) {
+  if (shape === 'triangle') { ctx.moveTo(x - r * 1.1, y - r * 0.7); ctx.lineTo(x + r * 1.1, y - r * 0.7); ctx.lineTo(x, y + r * 1.2); ctx.closePath(); return; }   /* 倒三角 */
+  const n = shape === 'star' ? 10 : 6;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / n, q = shape === 'star' ? (i % 2 ? r * 0.55 : r * 1.2) : r;
+    ctx[i ? 'lineTo' : 'moveTo'](x + q * Math.cos(a), y + q * Math.sin(a));
+  }
+  ctx.closePath();
+}
+function pointMark(ctx, o, x, y, r) {
+  ctx.lineJoin = 'round'; ctx.beginPath(); pointPath(ctx, o.shape, x, y, r);
+  ctx.strokeStyle = '#111'; ctx.lineWidth = o.thin ? 3.2 : 4.6; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = o.thin ? 1.6 : 2.4; ctx.stroke(); ctx.fillStyle = o.color; ctx.fill();
+  if (o.shape === 'hexagon') { ctx.beginPath(); ctx.arc(x, y, r * 0.28, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); }
+}
+function pointIcon(o) {
+  const c = document.createElement('canvas'); c.width = c.height = 36; const ctx = c.getContext('2d'); ctx.scale(2, 2); pointMark(ctx, o, 9, 9, o.shape === 'star' ? 5.5 : 6);
+  return '<img alt="" width="18" height="18" style="vertical-align:-4px;margin-right:2px" src="' + c.toDataURL() + '">';
+}
+const PointLayer = L.Layer.extend({
+  initialize(o) { this._o = o; },
+  onAdd(m) { this._c = L.DomUtil.create('canvas', 'leaflet-zoom-hide'); this._c.style.pointerEvents = 'none'; m.getPane(this._o.key).appendChild(this._c); m.on('moveend zoomend resize', this.redraw, this); this.redraw(); },
+  onRemove(m) { this._c.remove(); m.off('moveend zoomend resize', this.redraw, this); },
+  redraw() {
+    const m = this._map, o = this._o; if (!m || !o.data) return;
+    const sz = m.getSize(), pad = 0.2, ox = Math.round(-sz.x * pad), oy = Math.round(-sz.y * pad), w = Math.round(sz.x * (1 + 2 * pad)), h = Math.round(sz.y * (1 + 2 * pad)), z = m.getZoom(), dpr = window.devicePixelRatio || 1;
+    const c = this._c; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; L.DomUtil.setPosition(c, m.containerPointToLayerPoint([ox, oy]));
+    const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+    const world = 256 * Math.pow(2, z), tl0 = m.project(m.containerPointToLatLng([ox, oy]), z), r = o.radius(z);
+    for (const d of o.data) { const x = d.mx * world - tl0.x, y = d.my * world - tl0.y; if (x >= -2 * r && y >= -2 * r && x <= w + 2 * r && y <= h + 2 * r) pointMark(ctx, o, x, y, r); }
+  }
+});
+PL.forEach(o => { map.createPane(o.key).style.zIndex = o.z; map.getPane(o.key).style.pointerEvents = 'none'; o.layer = new PointLayer(o); });
+function wirePoints() {
+  const box = $('#plbox');
+  PL.forEach(o => {
+    const lb = document.createElement('label'), leg = document.createElement('div');
+    lb.innerHTML = '<input type="checkbox" id="l-' + o.key + '"> ' + pointIcon(o) + o.label; box.appendChild(lb); box.appendChild(leg);
+    const cb = lb.firstChild;
+    cb.onchange = () => {
+      if (!cb.checked) { map.removeLayer(o.layer); leg.innerHTML = ''; return; }
+      leg.innerHTML = '<p class="note">' + (o.data ? '點符號可看資料（環域分析模式除外）。' : o.title + '資料載入中…') + '</p>';
+      loadPoints(o).then(() => { if (!cb.checked) return; leg.innerHTML = '<p class="note">點符號可看資料（環域分析模式除外）。</p>'; if (!map.hasLayer(o.layer)) o.layer.addTo(map); },
+        err => { console.warn(err); cb.checked = false; leg.innerHTML = '<p class="note">' + o.title + '資料載入失敗，其他功能不受影響；可再勾選一次重試。</p>'; alertMsg(o.title + '資料載入失敗：' + (err && err.message ? err.message : err)); });
+    };
+  });
+}
+/* 須在 treeClick、schoolClick 之後註冊：同一點的各圖層資料併在同一視窗 */
+function pointClick(ev) {
+  if (S.tool === 'buffer') return;
+  const z = map.getZoom(), world = 256 * Math.pow(2, z), p = map.project(ev.latlng, z);
+  PL.forEach(o => {
+    if (!o.data || !map.hasLayer(o.layer)) return;
+    const tol = Math.max(isMobile ? 14 : 8, o.radius(z) + 2), hit = [];
+    for (const d of o.data) { const q = (d.mx * world - p.x) ** 2 + (d.my * world - p.y) ** 2; if (q <= tol * tol) hit.push([q, d]); }
+    if (!hit.length) return;
+    hit.sort((a, b) => a[0] - b[0]);
+    /* 與最近一點幾乎重疊（3 像素內）者一併列出 */
+    const d0 = hit[0][1], same = hit.filter(h => Math.hypot(h[1].mx - d0.mx, h[1].my - d0.my) * world <= 3).map(h => h[1]);
+    const html = same.slice(0, 5).map(o.popup).join('<hr>') + (same.length > 5 ? '<p class="note">同一位置另有 ' + (same.length - 5) + ' ' + o.unit + '</p>' : '');
+    ev.treeHtml = ev.treeHtml ? ev.treeHtml + '<hr>' + html : html;
+    L.popup({ maxHeight: 320 }).setLatLng([d0.lat, d0.lon]).setContent(ev.treeHtml).openOn(map);
+  });
+}
+/* 環域：d.pl[key]＝範圍內點位（依距離排序）；undefined＝載入中，null＝載入失敗 */
+function pointRowHtml(o, res) { return pointRows(o).map(([t, f]) => '<tr><td>' + t + '</td>' + res.map(d => '<td class="num">' + (d.pl[o.key] ? fmt(f(d.pl[o.key]), 0) : (d.pl[o.key] === null ? '—' : '載入中…')) + '</td>').join('') + '</tr>').join(''); }
+/* 清單以最大半徑為準，依所在的距離帶分段 */
+function pointListHtml(res) {
+  return PL.map(o => {
+    const all = res[res.length - 1].pl[o.key];
+    if (o.noList || !all || !all.length) return '';
+    let done = 0;
+    const parts = res.map((d, i) => { const seg = all.slice(done, d.pl[o.key].length); done = d.pl[o.key].length; return seg.length ? '<p class="note">' + (i ? res[i - 1].R.toLocaleString() + '–' : '0–') + d.R.toLocaleString() + ' m（' + seg.length + ' ' + o.unit + '）</p><ul class="note">' + seg.map(x => '<li>' + o.name(x) + '</li>').join('') + '</ul>' : ''; }).join('');
+    return '<details' + (all.length <= 20 ? ' open' : '') + '><summary>' + o.title + '清單（' + all.length + ' ' + o.unit + '）</summary>' + parts + '</details>';
+  }).join('');
+}
+function fillBufferPoints(b) {
+  b.res.forEach(d => { d.pl = {}; });
+  const set = o => { b.res.forEach(d => { d.pl[o.key] = o.data ? o.data.map(x => [(x.e - b.e) ** 2 + (x.n - b.n) ** 2, x]).filter(h => h[0] <= d.R * d.R).sort((p, q) => p[0] - q[0]).map(h => h[1]) : null; }); };
+  const todo = PL.filter(o => { if (o.data) { set(o); return false; } return true; });
+  if (!todo.length) return;
+  b.plJob = Promise.all(todo.map(o => loadPoints(o).then(() => set(o), e => { console.warn(e); set(o); }))).then(() => {
+    b.plJob = null; if (lastBuf !== b) return;
+    PL.forEach(o => { const el = $('#buf-' + o.key); if (el) el.innerHTML = pointRowHtml(o, b.res); });
+    const el = $('#buflist'); if (el) el.innerHTML = pointListHtml(b.res);
+  });
+}
+/* 匯出用：各圖層一張清單工作表 */
+function pointSheets(b) {
+  return PL.map(o => {
+    const all = b.res[b.res.length - 1].pl[o.key];
+    const head = ['距中心(m)', '最小涵蓋半徑(m)'].concat(o.sheet.map(c => c[0]));
+    const rows = !all ? [['資料載入失敗']] : (o.items ? o.items(all) : all).map(x => { const dist = Math.hypot(x.e - b.e, x.n - b.n); return [Math.round(dist), b.res.find(d => dist <= d.R).R].concat(o.sheet.map(c => c[1](x))); });
+    return [o.title + '清單', [head].concat(rows)];
+  });
 }
 
 /* ---------- 介面 ---------- */
@@ -1204,6 +1468,8 @@ function runBuffer(latlng, label) {
   });
   lastBuf = { label: label || '', lat: latlng.lat, lng: latlng.lng, e: en[0], n: en[1], res };
   fillBufferTrees(lastBuf);
+  fillBufferSchools(lastBuf);
+  fillBufferPoints(lastBuf);
   const hd = '<tr><th>項目</th>' + res.map(d => '<th>' + d.R.toLocaleString() + ' m</th>').join('') + '</tr>', line = (t, f) => '<tr><td>' + t + '</td>' + res.map(d => '<td class="num">' + f(d) + '</td>').join('') + '</tr>', sec = t => '<tr><th class="sec" colspan="' + (res.length + 1) + '">' + t + '</th></tr>';
   let h = '<h3>環域分析' + (label ? '：' + label : '') + '</h3><p class="note">中心（TWD97）' + Math.round(en[0]) + ', ' + Math.round(en[1]) + '；只統計桃園市範圍內。</p><table class="kv multi">' + hd;
   h += line('市內面積（km²）', d => fmt(d.area / 1e6, 3)) + line('占圓面積（%）', d => fmt(d.area / d.circle * 100, 1)) + line('涉及村里數', d => d.nv);
@@ -1211,7 +1477,9 @@ function runBuffer(latlng, label) {
   h += sec('地表溫度') + GCOLS.slice(6, 8).map(g => line(g[1], d => d[g[0]] === null ? '無資料' : fmt(d[g[0]], g[0] === 'lstm' ? 2 : 1))).join('');
   h += sec('敏感區面積（km²）') + SENS.map(s => line(s.name, d => d.sa[s.bit] > 0 ? fmt(d.sa[s.bit], 3) : '—')).join('');
   h += sec('據點數') + Object.keys(PT).map(k => line(PT[k][0], d => d['n_' + k])).join('');
-  h += sec('樹籍（養工處普查）') + '<tbody id="buftree">' + treeRowsHtml(res) + '</tbody></table><button id="bufx">匯出環域結果（xlsx）</button>';
+  h += sec('樹籍（養工處普查）') + '<tbody id="buftree">' + treeRowsHtml(res) + '</tbody>';
+  h += sec('校園樹木（教育部平台）') + '<tbody id="bufsch">' + schoolRowsHtml(res) + '</tbody>';
+  h += sec('受保護樹木、淨化區與觀察紀錄') + PL.map(o => '<tbody id="buf-' + o.key + '">' + pointRowHtml(o, res) + '</tbody>').join('') + '</table><div id="buflist">' + pointListHtml(res) + '</div><button id="bufx">匯出環域結果（xlsx）</button>';
   info(h); $('#bufx').onclick = exportBuffer;
 }
 
@@ -1254,9 +1522,9 @@ function exportGrid(scope) {
     else { const csv = '﻿' + t.rows.map(r => r.map(x => (typeof x === 'string' && /[",\n]/.test(x)) ? '"' + x.replace(/"/g, '""') + '"' : x).join(',')).join('\r\n'), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = base + '.csv'; document.body.appendChild(a); a.click(); a.remove(); alertMsg('共 ' + t.n.toLocaleString() + ' 格，超過 ' + XLSX_MAX.toLocaleString() + ' 列，已改存 CSV（Excel 可直接開啟）。'); }
   } finally { busy(false); } }, 30);
 }
-function exportBuffer() { if (!lastBuf) return; if (lastBuf.treeJob) { alertMsg('樹籍資料載入中，載入完成後自動匯出。'); const w = lastBuf; w.treeJob.then(() => { if (lastBuf === w) exportBuffer(); }); return; } const b = lastBuf, head = ['項目'].concat(b.res.map(d => d.R + ' m')), L1 = (t, f) => [t].concat(b.res.map(f)), n2 = (x, d) => x === null ? '' : +x.toFixed(d);
-  const aoa = [['環域分析結果'], ['中心', b.label], ['經度', +b.lng.toFixed(6), '緯度', +b.lat.toFixed(6)], ['E_TWD97', Math.round(b.e), 'N_TWD97', Math.round(b.n)], [], head, L1('市內面積(km²)', d => n2(d.area / 1e6, 4)), L1('占圓面積(%)', d => n2(d.area / d.circle * 100, 2)), L1('涉及村里數', d => d.nv)].concat(GCOLS.slice(0, 8).map(g => L1(g[1], d => n2(d[g[0]], 2)))).concat(SENS.map(s => L1(s.name + '面積(km²)', d => n2(d.sa[s.bit], 4)))).concat(Object.keys(PT).map(k => L1(PT[k][0] + '數', d => d['n_' + k]))).concat(TREE_ROWS.map(([t, k]) => L1(t, d => d.reg ? d.reg[k] : '—'))).concat([L1('涉及村里', d => d.vnames.join('、'))]);
-  saveBook([['環域結果', aoa], ['說明', noteAoa()]], '桃園都市林_環域分析_' + D.date.replace(/-/g, '') + '.xlsx'); }
+function exportBuffer() { if (!lastBuf) return; if (lastBuf.treeJob) { alertMsg('樹籍資料載入中，載入完成後自動匯出。'); const w = lastBuf; w.treeJob.then(() => { if (lastBuf === w) exportBuffer(); }); return; } if (lastBuf.schJob) { alertMsg('校園樹木資料載入中，載入完成後自動匯出。'); const w = lastBuf; w.schJob.then(() => { if (lastBuf === w) exportBuffer(); }); return; } if (lastBuf.plJob) { alertMsg('點位資料載入中，載入完成後自動匯出。'); const w = lastBuf; w.plJob.then(() => { if (lastBuf === w) exportBuffer(); }); return; } const b = lastBuf, head = ['項目'].concat(b.res.map(d => d.R + ' m')), L1 = (t, f) => [t].concat(b.res.map(f)), n2 = (x, d) => x === null ? '' : +x.toFixed(d);
+  const aoa = [['環域分析結果'], ['中心', b.label], ['經度', +b.lng.toFixed(6), '緯度', +b.lat.toFixed(6)], ['E_TWD97', Math.round(b.e), 'N_TWD97', Math.round(b.n)], [], head, L1('市內面積(km²)', d => n2(d.area / 1e6, 4)), L1('占圓面積(%)', d => n2(d.area / d.circle * 100, 2)), L1('涉及村里數', d => d.nv)].concat(GCOLS.slice(0, 8).map(g => L1(g[1], d => n2(d[g[0]], 2)))).concat(SENS.map(s => L1(s.name + '面積(km²)', d => n2(d.sa[s.bit], 4)))).concat(Object.keys(PT).map(k => L1(PT[k][0] + '數', d => d['n_' + k]))).concat(TREE_ROWS.map(([t, k]) => L1(t, d => d.reg ? d.reg[k] : '—'))).concat(SCH_ROWS.map(([t, k]) => L1(t, d => d.sch ? d.sch[k] : ''))).concat(PL.flatMap(o => pointRows(o).map(([t, f]) => L1(t, d => d.pl[o.key] ? f(d.pl[o.key]) : '—')))).concat([L1('涉及村里', d => d.vnames.join('、'))]);
+  saveBook([['環域結果', aoa]].concat(pointSheets(b), [['說明', noteAoa()]]), '桃園都市林_環域分析_' + D.date.replace(/-/g, '') + '.xlsx'); }
 function alertMsg(t) { const m = $('#msg'); m.textContent = t; m.style.display = ''; clearTimeout(alertMsg.t); alertMsg.t = setTimeout(() => m.style.display = 'none', 9000); }
 
 /* ---------- 事件 ---------- */
@@ -1273,6 +1541,8 @@ function wire() {
   const sb = $('#sens'); M.sens.forEach(s => { const lb = document.createElement('label'), [c, d] = SCOL[s.key]; lb.innerHTML = '<input type="checkbox"> <i class="sw" style="border-color:' + c + ';background:' + c + '38;' + (d ? 'border-style:dashed' : '') + '"></i>' + s.name + ' <span class="cnt">' + (s.km2 !== null ? fmt(s.km2, 2) + ' km²' : fmt(s.km, 1) + ' km') + '</span>'; sb.appendChild(lb); lb.firstChild.onchange = e => e.target.checked ? sensL[s.key].addTo(map) : map.removeLayer(sensL[s.key]); });
   const pb = $('#pts'); Object.keys(PT).forEach(k => { const lb = document.createElement('label'); lb.innerHTML = '<input type="checkbox"> <i class="dot" style="background:' + PT[k][1] + '"></i>' + PT[k][0]; pb.appendChild(lb); lb.firstChild.onchange = e => e.target.checked ? ptL[k].addTo(map) : map.removeLayer(ptL[k]); });
   $('#ltree').onchange = toggleTrees; $('#lbad').onchange = redrawTrees; map.on('click', treeClick);
+  $('#lsch').onchange = toggleSchools; map.on('click', schoolClick);
+  wirePoints(); map.on('click', pointClick);
   $('#ldist').onchange = e => e.target.checked ? distLine.addTo(map) : map.removeLayer(distLine);
   $('#lvil').onchange = e => e.target.checked ? vilLine.addTo(map) : map.removeLayer(vilLine);
   $('#xunits').onclick = exportUnits; $('#xgridv').onclick = () => exportGrid('view'); $('#xgrida').onclick = () => exportGrid('all');
@@ -1282,7 +1552,7 @@ function wire() {
   map.on('click', ev => { if (S.tool === 'buffer') { runBuffer(ev.latlng); return; } if (S.unit === 'grid') { cellInfo(ev.latlng); return; } const en = TM.fwd(ev.latlng.lng, ev.latlng.lat), c = Math.floor((en[0] - X0) / PX), r = Math.floor((Y0 - en[1]) / PX); if (c < 0 || r < 0 || c >= W || r >= H) return; const v = VIL[vidAt(r * W + c)]; if (!v) return; hl.clearLayers(); if (S.unit === 'dist') onUnitClick(DIST[v.t], 'dist'); else onUnitClick(v, 'vil'); });
   let tmo = 0; map.on('mousemove', ev => { const now = Date.now(); if (now - tmo < 60) return; tmo = now; const en = TM.fwd(ev.latlng.lng, ev.latlng.lat), c = Math.floor((en[0] - X0) / PX), r = Math.floor((Y0 - en[1]) / PX); let t = 'TWD97 ' + Math.round(en[0]) + ', ' + Math.round(en[1]); if (c >= 0 && r >= 0 && c < W && r < H) { const v = VIL[vidAt(r * W + c)]; if (v) { t += '｜' + v.t + v.n; const o = INDBY[S.ind]; let x; if (S.unit === 'grid') { x = valueAtEN(en[0], en[1]); if (x < 0) x = null; } else x = unitVal(S.unit === 'dist' ? DIST[v.t] : v, S.ind); t += '｜' + (S.unit === 'dist' ? v.t + '：' : '') + (x === null || x !== x ? '無資料' : fmt(x, o.unit === '人/km²' ? 0 : 1) + ' ' + o.unit); } } $('#readout').textContent = t; });
   $('#srcbtn').onclick = () => { const b = $('#srcbox'); b.style.display = b.style.display === 'none' ? '' : 'none'; };
-  $('#srcbox').innerHTML = '<h3>資料來源與口徑</h3><ul>' + D.notes.map(n => '<li>' + n + '</li>').join('') + '</ul><h4>可計算圖層</h4><ul>' + M.sens.map(s => '<li>' + s.name + '：' + s.src + '；桃園市範圍內 ' + s.n + ' 筆' + (s.km2 !== null ? '、' + fmt(s.km2, 2) + ' km²' : '、' + fmt(s.km, 1) + ' km') + '</li>').join('') + '</ul>';
+  $('#srcbox').innerHTML = '<h3>資料來源與口徑</h3><ul>' + D.notes.map(n => '<li>' + n.replace(/https:\/\/www\.gbif\.org\/dataset\/[0-9a-f-]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener" style="overflow-wrap:anywhere">' + u + '</a>') + '</li>').join('') + '</ul><h4>可計算圖層</h4><ul>' + M.sens.map(s => '<li>' + s.name + '：' + s.src + '；桃園市範圍內 ' + s.n + ' 筆' + (s.km2 !== null ? '、' + fmt(s.km2, 2) + ' km²' : '、' + fmt(s.km, 1) + ' km') + '</li>').join('') + '</ul>';
 }
 setBase('emap'); buildUI(); wire(); distLine.addTo(map); refresh();
 info('<p class="note">點選地圖上的村里、行政區或格網，這裡會顯示該單元的各項數值。切換到「環域分析」後，點地圖或據點即可計算指定半徑內的統計。</p>');
