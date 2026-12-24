@@ -37,18 +37,22 @@
 
 ## 喬木觀察紀錄圖層（非單株普查）
 
-交通部高速公路局「國道植物生態調查資料」（政府資料開放授權條款第1版）1,162 筆，以及 GBIF 上開放授權（CC0、CC BY 4.0）的植物出現紀錄 661 筆（主要來自 iNaturalist Research-grade Observations、外來植物樣區調查、Pl@ntNet），2026-12-24 取得。只挑出喬木，是否為喬木含人工判斷；這是觀察紀錄，不是單株普查，沒有紀錄不代表沒有樹。GBIF 上非商用授權（CC BY-NC）的紀錄未納入。
+交通部高速公路局「國道植物生態調查資料」（政府資料開放授權條款第1版）1,162 筆，以及 GBIF 植物出現紀錄 6,714 筆（CC BY-NC 4.0 6,053 筆、CC0 340 筆、CC BY 4.0 321 筆；主要來自 iNaturalist Research-grade Observations），2026-12-24 取得。只挑出喬木，是否為喬木含人工判斷；這是觀察紀錄，不是單株普查，沒有紀錄不代表沒有樹。標示 CC BY-NC 的紀錄不得作商業使用；每筆 GBIF 紀錄附原始連結。
+
+本 repo 的 `tree_observations.json` 含 CC BY-NC 4.0 授權的紀錄，再利用時不得作商業使用，並須標示來源。
 
 GBIF 來源資料集：
 
 - [iNaturalist Research-grade Observations](https://www.gbif.org/dataset/50c9509d-22c7-4a22-a47d-8c48425ef4a7)
 - [Alien plant presence dataset from the point-radius plot surveys in 2010-2015 in Taiwan](https://www.gbif.org/dataset/e1f3be55-9f45-474c-8374-502b236e0ad0)
+- [台灣中油_生態地圖APP成果 The result of the ecological map APP from CPC Corporation Taiwan](https://www.gbif.org/dataset/c507b38c-4650-4db0-931d-43363f273578)
 - [Pl@ntNet automatically identified occurrences](https://www.gbif.org/dataset/14d5676a-2c54-4f94-9023-1e8dcd822aa0)
 - [Pl@ntNet observations](https://www.gbif.org/dataset/7a3679ef-5582-4aaa-81f0-8c2545cafc81)
 - [A global database for the distributions of crop wild relatives](https://www.gbif.org/dataset/07044577-bd82-4089-9f3a-f4a9d2170b2e)
 
 - 重新產生：與受保護樹木、淨化區同一支 `tools/build_point_layers.py`。更新資料後，請同步修改 `index.html` 內寫死的筆數、日期與資料集清單。
 - `tree_observations.json`：一個座標一列 `[lon, lat, [[樹種索引, 日期, 授權索引, GBIF occurrence key], …]]`，另有 `species`（中文名、學名）與 `licenses`。
+- 地圖在第 15 級以下併成方格顯示，放大後顯示各記錄點。
 - GBIF 各筆紀錄的授權與原始頁面（`https://www.gbif.org/occurrence/<key>`）可在地圖點選視窗與環域匯出清單中查看。
 
 

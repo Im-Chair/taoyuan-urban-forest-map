@@ -39,7 +39,7 @@ def air_rows(path):
                                      ('公園名稱', '淨化區類型', '維護管理單位', '座落位置地址', '核定面積')]
 
 
-OBS_SOURCE = '交通部高速公路局「國道植物生態調查資料」、GBIF（CC0、CC BY 4.0）'
+OBS_SOURCE = '交通部高速公路局「國道植物生態調查資料」、GBIF（CC0、CC BY 4.0、CC BY-NC 4.0）'
 
 
 def observations(path):
